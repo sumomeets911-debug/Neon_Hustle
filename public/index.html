@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEON HUSTLE – Open World Crime Adventure</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='10' fill='%23090d13'/><text x='32' y='44' font-size='34' font-family='sans-serif' font-weight='900' text-anchor='middle' fill='%23f59e0b'>NH</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="gameCanvas"></canvas>
+    <div id="damage-vignette" class="damage-vignette"></div>
+
+    <!-- Minimalist HUD -->
+    <div id="hud" class="hud hidden">
+      <!-- Top-Left: District, Time & Weather -->
+      <div class="hud-top-left">
+        <div class="glass-pill district-pill">
+          <span class="dot-live"></span>
+          <div>
+            <div id="hud-district" class="district-name">NEON BAY</div>
+            <div id="hud-env" class="env-meta">22:15 · CLEAR NIGHT</div>
+          </div>
+        </div>
+
+        <div id="hud-objective" class="objective-toast hidden">
+          <div class="objective-tag">ACTIVE OBJECTIVE</div>
+          <div id="hud-objective-title" class="objective-title">Explore Solara City</div>
+          <div id="hud-objective-sub" class="objective-sub">Press P to browse contracts or F near markers</div>
+        </div>
+      </div>
+
+      <!-- Top-Right: Character, Money, Wanted Stars, Controls Hint -->
+      <div class="hud-top-right">
+        <div class="top-right-row">
+          <button id="btn-switch-char" class="char-badge" title="Switch Character (Tab)">
+            <span id="hud-char-avatar" class="char-avatar ryan">R</span>
+            <span class="char-meta">
+              <strong id="hud-char-name">RYAN</strong>
+              <small id="hud-char-perk">+22% Drive / Escape</small>
+            </span>
+            <span class="key-chip">TAB</span>
+          </button>
+
+          <div class="money-box">
+            <span class="currency">$</span>
+            <span id="hud-money">500</span>
+            <div id="money-delta" class="money-delta"></div>
+          </div>
+        </div>
+
+        <div class="empire-row">
+          <span class="empire-chip">EMPIRE <strong id="hud-empire-score">500</strong></span>
+          <span class="rep-chip">REP <strong id="hud-rep">0</strong></span>
+        </div>
+
+        <div class="wanted-row">
+          <div id="hud-stars" class="wanted-stars" aria-label="Wanted level">
+            <span class="star" data-star="1">★</span>
+            <span class="star" data-star="2">★</span>
+            <span class="star" data-star="3">★</span>
+            <span class="star" data-star="4">★</span>
+            <span class="star" data-star="5">★</span>
+          </div>
+          <span id="hud-wanted-state" class="wanted-state hidden">PURSUIT</span>
+        </div>
+
+        <div class="quick-actions">
+          <button id="btn-toggle-cam" class="mini-btn" title="Toggle Tactical / Shoulder Camera (V)">🎥 <span id="hud-cam-mode">TACTICAL</span> <kbd>V</kbd></button>
+          <button id="btn-open-phone" class="mini-btn" title="Smartphone (P)">📱 Phone <kbd>P</kbd></button>
+          <button id="btn-open-map" class="mini-btn" title="Full Map (M)">🗺 Map <kbd>M</kbd></button>
+          <button id="btn-toggle-audio" class="mini-btn" title="Toggle Synth Audio">🔊 Audio</button>
+        </div>
+      </div>
+
+      <!-- Bottom-Left: Circular Minimap + Health & Armour -->
+      <div class="hud-bottom-left">
+        <div class="minimap-wrap">
+          <canvas id="minimapCanvas" width="176" height="176"></canvas>
+          <div class="minimap-ring"></div>
+          <div class="minimap-north">N</div>
+        </div>
+
+        <div class="vitals-stack">
+          <div class="vital-row">
+            <span class="vital-label">HP</span>
+            <div class="vital-track">
+              <div id="bar-health" class="vital-fill health" style="width: 100%"></div>
+            </div>
+            <span id="val-health" class="vital-num">100</span>
+          </div>
+          <div class="vital-row">
+            <span class="vital-label">ARM</span>
+            <div class="vital-track">
+              <div id="bar-armour" class="vital-fill armour" style="width: 60%"></div>
+            </div>
+            <span id="val-armour" class="vital-num">60</span>
+          </div>
+          <div id="vehicle-hud" class="vehicle-hud hidden">
+            <span id="veh-name" class="veh-name">NEON COUPE</span>
+            <span id="veh-speed" class="veh-speed">0 KM/H</span>
+            <div class="nitro-track">
+              <div id="bar-nitro" class="nitro-fill" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom-Right: Compact Controls Legend & Prompt -->
+      <div class="hud-bottom-right">
+        <div id="interact-prompt" class="interact-prompt hidden">Press <kbd>F</kbd> to interact</div>
+        <div class="controls-strip">
+          <span><kbd>WASD</kbd> Move/Drive</span>
+          <span><kbd>Click</kbd> Fire/Strike</span>
+          <span><kbd>E</kbd> Enter/Exit</span>
+          <span><kbd>Space</kbd> Jump/Drift</span>
+          <span><kbd>Shift</kbd> Sprint/Nitro</span>
+          <span><kbd>F</kbd> Mission</span>
+          <span><kbd>V</kbd> Camera</span>
+          <span><kbd>Wheel</kbd> Zoom</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Event Banner -->
+    <div id="banner-toast" class="banner-toast hidden"></div>
+
+    <!-- Full Map Overlay (M) -->
+    <div id="map-overlay" class="overlay-modal hidden">
+      <div class="map-modal-card">
+        <div class="modal-header">
+          <div>
+            <h2>SOLARA CITY — TACTICAL MAP</h2>
+            <p>5 Districts · Click anywhere to drop a custom GPS waypoint · Scroll or press <kbd>M</kbd> to close</p>
+          </div>
+          <button id="btn-close-map" class="close-btn">✕</button>
+        </div>
+        <div class="map-canvas-wrap">
+          <canvas id="fullMapCanvas" width="960" height="620"></canvas>
+          <div class="map-legend">
+            <span><i class="swatch player"></i> You</span>
+            <span><i class="swatch mission"></i> Contract</span>
+            <span><i class="swatch business"></i> Business</span>
+            <span><i class="swatch boat"></i> Speedboat</span>
+            <span><i class="swatch police"></i> Police</span>
+            <span><i class="swatch waypoint"></i> Waypoint</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- In-Game Smartphone (P) -->
+    <div id="phone-overlay" class="phone-overlay hidden" aria-hidden="true">
+      <div class="phone-chassis">
+        <div class="phone-notch">
+          <span id="phone-clock">22:15</span>
+          <span class="phone-speaker"></span>
+          <span id="phone-signal">5G · SOLARA</span>
+        </div>
+
+        <div class="phone-screen">
+          <div class="phone-app-header">
+            <div>
+              <div class="phone-brand">SOLARA OS</div>
+              <div id="phone-subhead" class="phone-subhead">Ryan · Neon Bay</div>
+            </div>
+            <button id="btn-close-phone" class="phone-close" title="Close Phone (P)">✕</button>
+          </div>
+
+          <div id="phone-body" class="phone-body">
+            <!-- Populated dynamically by ui.js -->
+          </div>
+
+          <nav class="phone-tabs" role="tablist">
+            <button class="phone-tab active" data-tab="missions">
+              <span>🎯</span><small>Missions</small>
+            </button>
+            <button class="phone-tab" data-tab="map">
+              <span>🗺</span><small>Map</small>
+            </button>
+            <button class="phone-tab" data-tab="social">
+              <span>⚡</span><small>SolaraNet</small>
+            </button>
+            <button class="phone-tab" data-tab="crew">
+              <span>👑</span><small>Empire</small>
+            </button>
+            <button class="phone-tab" data-tab="leaderboard">
+              <span>🏆</span><small>Top</small>
+            </button>
+          </nav>
+        </div>
+      </div>
+    </div>
+
+    <!-- Title Screen -->
+    <div id="title-screen" class="title-screen">
+      <div class="title-card">
+        <div class="title-kicker">SOLARA CITY OPEN WORLD</div>
+        <h1>NEON <span>HUSTLE</span></h1>
+        <p class="tagline">Small view. Big city. No limits.</p>
+
+        <div class="title-features">
+          <div class="feat-pill"><strong class="c-pink">5 Districts</strong> Neon Bay · Crown Heights · Downtown · Iron Harbour · Dust Valley</div>
+          <div class="feat-pill"><strong class="c-cyan">2 Hustlers</strong> Ryan (Drive/Escape) &amp; Maya (Stealth/Heist) — <kbd>Tab</kbd> anytime</div>
+          <div class="feat-pill"><strong class="c-orange">Live City</strong> Day/Night, Rain Reflections, Hurricane Gusts, Cars, Bikes &amp; Boats</div>
+        </div>
+
+        <button id="btn-start-game" class="start-btn">ENTER SOLARA CITY</button>
+        <div class="title-hint">WASD Move/Drive · Mouse Aim &amp; Shoot · E Vehicle · Space Jump/Drift · Shift Nitro · P Phone · M Map</div>
+      </div>
+    </div>
+
+    <!-- Respawn / Busted / Game Over Modal -->
+    <div id="status-modal" class="overlay-modal hidden">
+      <div class="status-card">
+        <div class="modal-kicker">SOLARA PD REPORT</div>
+        <h2 id="status-title">BUSTED</h2>
+        <p id="status-desc">Solara PD seized your heat.</p>
+        <div id="status-summary" class="summary-grid"></div>
+        <button id="btn-respawn" class="start-btn">BACK ON THE STREETS</button>
+      </div>
+    </div>
+
+    <!-- Mission Complete Summary Modal -->
+    <div id="mission-complete-modal" class="overlay-modal hidden">
+      <div class="status-card mission-complete-card">
+        <div class="modal-kicker c-cyan">CONTRACT CLEARED</div>
+        <h2 id="mc-title">MISSION COMPLETE</h2>
+        <p id="mc-subtitle">Payout wired to your Solara account.</p>
+        <div id="mc-summary" class="summary-grid"></div>
+        <button id="btn-mc-continue" class="start-btn">KEEP HUSTLING</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

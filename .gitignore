@@ -1,0 +1,33 @@
+# OS & Finder
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editors / IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Node / Build / Logs
+node_modules/
+dist/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment, Secrets & Private Keys
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*serviceAccount*.json
+*credentials*.json
+
+# Firebase local cache (not connected yet)
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
